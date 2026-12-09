@@ -65,12 +65,18 @@ service.interceptors.response.use(
     const res = response.data
 
     if (res?.code !== undefined && res.code !== 0) {
-      ElMessage({
-        message: res.message || 'Error',
-        type: 'error',
-        duration: 5 * 1000
-      })
-      return Promise.reject(new Error(res.message || 'Error'))
+      // 请求可通过 silent: true 关闭自动提示（例如“角色未配置”属于业务状态而非异常）
+      if (!response.config?.silent) {
+        ElMessage({
+          message: res.message || 'Error',
+          type: 'error',
+          duration: 5 * 1000
+        })
+      }
+      const error = new Error(res.message || 'Error')
+      error.code = res.code
+      error.data = res.data
+      return Promise.reject(error)
     }
 
     return res

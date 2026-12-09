@@ -530,7 +530,7 @@ export default {
       //计量结果配置
       resultTableInfo: {
         resultGroups: [
-          { name: '', save_type: 'tong_dao', table: '', column: [{ dbColumnField: '', params: [] }] }
+          { name: '', save_type: 'tong_dao', table: '', value_type: 'mutual', column: [{ dbColumnField: '', params: [], rule: '' }] }
         ]
       },
       //出结果判断
@@ -708,12 +708,16 @@ export default {
       }
       this.resultTableInfo= {
         resultGroups:  
-        config.result.map(item => ({
-          name: item.name || 'result1',
-          save_type: item.save_type || '',
-          table: item.table || '',
-          column: Object.entries(item.column || {}).map(([key, value]) => ({ dbColumnField: key,  params: value })) || [{ dbColumnField: '', params: [] }]
-        }))
+        config.result.map(item => {
+          const columnRule = item.column_rule || {}
+          return {
+            name: item.name || 'result1',
+            save_type: item.save_type || '',
+            table: item.table || '',
+            value_type: item.value_type || 'mutual',
+            column: Object.entries(item.column || {}).map(([key, value]) => ({ dbColumnField: key,  params: value, rule: columnRule[key] || '' })) || [{ dbColumnField: '', params: [], rule: '' }]
+          }
+        })
       }
       //出结果判断
       if(!config.check_result.relation){
@@ -973,10 +977,15 @@ export default {
             name: item.name || 'result1',
             save_type: item.save_type || '',
             table: item.table || '',
+            value_type: item.value_type || 'mutual',
             column: item.column.reduce((acc, cur) => ({
               ...acc,
               [cur.dbColumnField]: cur.params
-            }), {}) || {}
+            }), {}) || {},
+            column_rule: item.column.reduce((acc, cur) => ({
+              ...acc,
+              [cur.dbColumnField]: cur.rule || null
+            }), {})
           }))
           if(this.baseData.config.result.length === 0 ) return {result:false,error:'计量结果不能为空'}
           break

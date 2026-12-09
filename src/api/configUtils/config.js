@@ -284,3 +284,11 @@ export function copyMeterTagInfo(data) {
 export function deleteMeterTagInfo(data) {
   return post('/tmms_config/delete_meter_tag_info', data)
 }
+
+/**
+ * 获取缓存的 web 接口 SQL 信息
+ * @returns {Promise<Array>} [{ module, method, command, pool, sql, args }]
+ */
+export function getWebSqlCache() {
+  return get('/tmms_config/get_web_sql_cache')
+}

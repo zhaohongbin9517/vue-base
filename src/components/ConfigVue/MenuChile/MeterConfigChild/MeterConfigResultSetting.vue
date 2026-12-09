@@ -35,6 +35,12 @@
               <el-option label="按井保存" value="well" />
             </el-select>
           </el-form-item>
+          <el-form-item label="值类型">
+            <el-select v-model="group.value_type" @change="updateResultTableInfo" placeholder="请选择值类型">
+              <el-option label="互斥" value="mutual" />
+              <el-option label="累加" value="acc" />
+            </el-select>
+          </el-form-item>
           <el-form-item label="结果关系库表">
             <el-select 
             v-model="group.table" 
@@ -56,9 +62,12 @@
                   <el-icon><plus /></el-icon>
                   添加字段
                 </el-button>
+                <span class="rule-tips">
+                  规则1：(当前值 - 开始值) / 时间差 * 86400；规则2：当前值 - 开始值
+                </span>
               </div>
               <el-table :data="group.column" border size="small" class="inner-table">
-                <el-table-column label="数据库字段" min-width="150">
+                <el-table-column label="数据库字段" min-width="200">
                   <template #default="{ row: columnRow }">
                     <el-select 
                     v-model="columnRow.dbColumnField" 
@@ -74,7 +83,7 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="参数" min-width="150">
+                <el-table-column label="参数" min-width="320">
                   <template #default="{ row: columnRow ,$index: columnIndex}">
                     <el-select v-model="columnRow.params" @change="updateResultTableInfo" multiple placeholder="请选择参数">
                       <el-option 
@@ -92,6 +101,18 @@
                         :color="getTagColor(param)"
                         >{{ param }}</el-tag>
                       </template>
+                    </el-select>
+                  </template>
+                </el-table-column>
+                <el-table-column label="规则" width="120">
+                  <template #default="{ row: columnRow }">
+                    <el-select v-model="columnRow.rule" @change="updateResultTableInfo" placeholder="请选择规则">
+                      <el-option
+                        v-for="option in columnRuleOptions"
+                        :key="option.value"
+                        :label="option.label"
+                        :value="option.value"
+                      />
                     </el-select>
                   </template>
                 </el-table-column>
@@ -159,6 +180,11 @@ export default {
   data() {
     return {
       resultTableColumnOptions:[],
+      columnRuleOptions: [
+        { label: '无', value: '' },
+        { label: '规则1', value: 'column_rule_1' },
+        { label: '规则2', value: 'column_rule_2' }
+      ],
       localResultTableInfo: {
         resultGroups: []
       }
@@ -234,7 +260,8 @@ export default {
         name: '',
         save_type: 'tong_dao',
         table: '',
-        column:  [{ dbColumnField: '', params: [] }]
+        value_type: 'mutual',
+        column:  [{ dbColumnField: '', params: [], rule: '' }]
       })
       this.updateResultTableInfo()
     },
@@ -246,7 +273,8 @@ export default {
     addColumn(groupIndex) {
       this.localResultTableInfo.resultGroups[groupIndex].column.push({
         dbColumnField: '',
-        params: []
+        params: [],
+        rule: ''
       })
       this.updateResultTableInfo()
     },
@@ -324,10 +352,19 @@ export default {
 
 .column-config {
   padding: 8px 0;
+  min-width: 620px;
 }
 
 .column-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
+}
+
+.rule-tips {
+  font-size: 12px;
+  color: #909399;
 }
 
 .inner-table {
@@ -375,6 +412,12 @@ export default {
 
 .el-form :deep(.el-input) {
   width: 300px;
+}
+
+/* 表格内下拉框/输入框自适应单元格宽度，避免被固定列宽裁切 */
+.el-form .inner-table :deep(.el-select),
+.el-form .inner-table :deep(.el-input) {
+  width: 100%;
 }
 
 /* 错误样式 */

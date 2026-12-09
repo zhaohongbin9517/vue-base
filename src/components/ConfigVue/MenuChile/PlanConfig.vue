@@ -70,6 +70,18 @@
               </el-input>
             </template>
           </el-table-column>
+          <el-table-column prop="stationIdType" label="计量站ID类型" width="180">
+            <template #default="{ row }">
+              <el-select v-model="row.stationIdType" placeholder="请选择数据类型">
+                <el-option label="字符串 (string)" value="string">
+                  <el-tag type="info" size="small">string</el-tag>
+                </el-option>
+                <el-option label="A11编码 (a11_code)" value="a11_code">
+                  <el-tag type="warning" size="small">a11_code</el-tag>
+                </el-option>
+              </el-select>
+            </template>
+          </el-table-column>
           <el-table-column prop="mainfold_num" label="管汇号 (Excel表头)" min-width="200">
             <template #default="{ row }">
               <el-input v-model="row.mainfold_num" placeholder="请输入Excel表头名称">
@@ -148,12 +160,25 @@
                 <el-option label="字符串 (string)" value="string">
                   <el-tag type="info" size="small">string</el-tag>
                 </el-option>
+                <el-option label="布尔 (bool)" value="bool">
+                  <el-tag type="warning" size="small">bool</el-tag>
+                </el-option>
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column prop="checkCondition" label="检查条件" min-width="320">
+          <el-table-column prop="checkCondition" label="检查条件" min-width="380">
             <template #default="{ row }">
-              <div class="check-condition">
+              <div v-if="row.dataType === 'bool'" class="check-condition">
+                <div class="check-item">
+                  <span class="check-label">true 文本</span>
+                  <el-input v-model="row.trueText" placeholder="如：是" class="bool-input" clearable />
+                </div>
+                <div class="check-item">
+                  <span class="check-label">false 文本</span>
+                  <el-input v-model="row.falseText" placeholder="如：否" class="bool-input" clearable />
+                </div>
+              </div>
+              <div v-else class="check-condition">
                 <div class="check-item">
                   <span class="check-label">步长</span>
                   <el-input-number
@@ -261,7 +286,7 @@ export default {
       tableOptions: [],
       isTableNameInvalid: false,
       basicItems: [
-        { station_id: '', mainfold_num: '', date: 'now_day' }
+        { station_id: '', stationIdType: 'string', mainfold_num: '', date: 'now_day' }
       ],
       optionalItems: [
         // { dbField: '', excelHeader: '', dataType: 'int', step: null, minValue: null, maxValue: null }
@@ -280,7 +305,7 @@ export default {
       this.form= { tableName: '' },
       this.tableOptions= [],
       this.isTableNameInvalid= false,
-      this.basicItems= [  { station_id: '', mainfold_num: '', date: 'now_day' } ],
+      this.basicItems= [  { station_id: '', stationIdType: 'string', mainfold_num: '', date: 'now_day' } ],
       this.optionalItems= [
         // { dbField: '', excelHeader: '', dataType: 'int', step: null, minValue: null, maxValue: null }
       ],
@@ -296,7 +321,9 @@ export default {
         dataType: 'int',
         step: null,
         minValue: null,
-        maxValue: null
+        maxValue: null,
+        trueText: '',
+        falseText: ''
       })
     },
     //移除导入项
@@ -312,7 +339,7 @@ export default {
           if (item.station_id) {
             xlsxColumnName['station_id'] = {
               title_name: item.station_id,
-              value_type: 'string'
+              value_type: item.stationIdType || 'string'
             }
           }
           if (item.mainfold_num) {
@@ -335,41 +362,48 @@ export default {
               value_type: item.dataType
             }
 
-            const hasStep = item.step !== '' && item.step !== null && item.step !== undefined
-            const hasMin = item.minValue !== '' && item.minValue !== null && item.minValue !== undefined
-            const hasMax = item.maxValue !== '' && item.maxValue !== null && item.maxValue !== undefined
+            if (item.dataType === 'bool') {
+              colConfig.check = {
+                true_text: item.trueText ?? '',
+                false_text: item.falseText ?? ''
+              }
+            } else {
+              const hasStep = item.step !== '' && item.step !== null && item.step !== undefined
+              const hasMin = item.minValue !== '' && item.minValue !== null && item.minValue !== undefined
+              const hasMax = item.maxValue !== '' && item.maxValue !== null && item.maxValue !== undefined
 
-            if (hasStep || hasMin || hasMax) {
-              const stepNum = hasStep ? parseFloat(item.step) : NaN
-              const minNum = hasMin ? parseFloat(item.minValue) : NaN
-              const maxNum = hasMax ? parseFloat(item.maxValue) : NaN
+              if (hasStep || hasMin || hasMax) {
+                const stepNum = hasStep ? parseFloat(item.step) : NaN
+                const minNum = hasMin ? parseFloat(item.minValue) : NaN
+                const maxNum = hasMax ? parseFloat(item.maxValue) : NaN
 
-              if (hasStep && isNaN(stepNum)) {
-                this.$message.error(`字段 "${item.dbField}" 的步长必须是数字`)
-                return
-              }
-              if (hasMin && isNaN(minNum)) {
-                this.$message.error(`字段 "${item.dbField}" 的最小值必须是数字`)
-                return
-              }
-              if (hasMax && isNaN(maxNum)) {
-                this.$message.error(`字段 "${item.dbField}" 的最大值必须是数字`)
-                return
-              }
+                if (hasStep && isNaN(stepNum)) {
+                  this.$message.error(`字段 "${item.dbField}" 的步长必须是数字`)
+                  return
+                }
+                if (hasMin && isNaN(minNum)) {
+                  this.$message.error(`字段 "${item.dbField}" 的最小值必须是数字`)
+                  return
+                }
+                if (hasMax && isNaN(maxNum)) {
+                  this.$message.error(`字段 "${item.dbField}" 的最大值必须是数字`)
+                  return
+                }
 
-              if (hasMin && hasMax && minNum > maxNum) {
-                this.$message.error(`字段 "${item.dbField}" 的最小值不能大于最大值`)
-                return
-              }
+                if (hasMin && hasMax && minNum > maxNum) {
+                  this.$message.error(`字段 "${item.dbField}" 的最小值不能大于最大值`)
+                  return
+                }
 
-              colConfig.check = {}
-              if (hasStep) {
-                colConfig.check.step = stepNum
-              }
-              if (hasMin || hasMax) {
-                colConfig.check.range = []
-                colConfig.check.range[0] = hasMin ? minNum : 0
-                colConfig.check.range[1] = hasMax ? maxNum : 100
+                colConfig.check = {}
+                if (hasStep) {
+                  colConfig.check.step = stepNum
+                }
+                if (hasMin || hasMax) {
+                  colConfig.check.range = []
+                  colConfig.check.range[0] = hasMin ? minNum : 0
+                  colConfig.check.range[1] = hasMax ? maxNum : 100
+                }
               }
             }
 
@@ -425,6 +459,7 @@ export default {
             this.basicItems = [
               {
                 station_id: xlsxColumnName.station_id?.title_name || '',
+                stationIdType: xlsxColumnName.station_id?.value_type || 'string',
                 mainfold_num: xlsxColumnName.mainfold_num?.title_name || '',
                 date: xlsxColumnName.date?.value_type || 'now_day'
               }
@@ -442,7 +477,9 @@ export default {
                 dataType: col.value_type || 'string',
                 step: col.check?.step ?? null,
                 minValue: col.check?.range?.[0] ?? null,
-                maxValue: col.check?.range?.[1] ?? null
+                maxValue: col.check?.range?.[1] ?? null,
+                trueText: col.check?.true_text ?? '',
+                falseText: col.check?.false_text ?? ''
               }
             })
           }
@@ -655,6 +692,10 @@ export default {
 
 .small-input {
   width: 70px;
+}
+
+.bool-input {
+  width: 110px;
 }
 
 .small-input.is-error :deep(.el-input__wrapper) {

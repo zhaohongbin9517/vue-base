@@ -1209,7 +1209,7 @@ export default {
   padding: 10px 14px; color: #8a5a12; font-size: 13px;
 }
 .mc-field__icon { color: var(--amber); margin-right: 6px; }
-.mc-config__action { display: flex; justify-content: flex-end; padding-top: 4px; }
+.mc-config__action { display: flex; justify-content: flex-start; padding-top: 4px; }
 .mc-btn { font-weight: 600; letter-spacing: .3px; }
 .mc-btn--warn { --el-button-bg-color: var(--amber); --el-button-border-color: var(--amber); --el-button-hover-bg-color: #92400e; --el-button-hover-border-color: #92400e; }
 .mc-btn--danger { --el-button-bg-color: var(--red); --el-button-border-color: var(--red); --el-button-hover-bg-color: #991b1b; --el-button-hover-border-color: #991b1b; }
